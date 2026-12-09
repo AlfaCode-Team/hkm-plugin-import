@@ -1,5 +1,62 @@
 # Changelog
 
+## [0.3.0] — 2026-12-09
+### Added
+
+- **`FirestoreInspectionContract` — look at a Firestore database without being
+  able to copy it.** `configured()`, `describe()`, `collections()`,
+  `documents()` and `countDocuments()`, published alongside `ImportContract`
+  and deliberately separate from it.
+
+  The separation is the point. Every method on `ImportContract` ends in a write,
+  so a module given it in order to SHOW an operator what is in the old system
+  can also move the old system. This contract has no destination anywhere in its
+  signatures, so a caller holding it can read and report and nothing else.
+
+  It is still privileged: it returns real records out of a real database using
+  the application's credential, so it requires the same `data:import` permission
+  an import does, checked before a request leaves. Read-only bounds the damage;
+  it is not a reason to skip the gate.
+
+  Two behaviours worth knowing:
+
+  - A document that exists only as a PARENT path is returned with
+    `exists: false` rather than hidden — its subtree is real, and a review that
+    dropped it would under-report everything beneath it.
+  - A value this build cannot decode is returned with a `problem` rather than
+    throwing away the document. That document is precisely the one somebody
+    needs to see before deciding.
+
+  `countDocuments()` is BOUNDED and says so: Firestore has no cheap count on
+  this REST surface, so it stops at a ceiling and reports `truncated`. A number
+  that silently meant "at least this many" would be read as a total and put in
+  a report.
+
+- `DocumentDecoder`, an application port, so the application layer can decode a
+  document without importing the wire format that produced it.
+  `FirestoreValueDecoder` implements it.
+
+### Changed
+
+- The Firestore reader and its credential are now built in one place
+  (`FirestoreFactory`) rather than inline in `ImportAssembler`. There are two
+  callers now, and a credential decided in two places drifts — the symptom
+  being an import that authenticates and an inspection that does not, against
+  the same project, with no error that says so.
+
+### Fixed
+
+- A `boolean` column declared with an INTEGER default (`->default(0)`) no longer
+  fails the migration on PostgreSQL:
+
+      ERROR: column "..." is of type boolean but default expression is of
+             type integer
+
+  MySQL stores a boolean as `TINYINT(1)` and SQLite has no column types at all,
+  so both accept `0` and the defect is invisible until the first PostgreSQL
+  install — at which point the whole migration batch stops. The defaults are now
+  `false`/`true`.
+
 ## [0.2.0] - 2026-11-11
 
 ### Changed

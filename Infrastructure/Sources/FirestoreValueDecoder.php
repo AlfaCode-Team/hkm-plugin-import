@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Plugins\Import\Infrastructure\Sources;
 
+use Plugins\Import\Application\Ports\DocumentDecoder;
+
 /**
  * Firestore's typed REST values → plain PHP.
  *
@@ -27,7 +29,7 @@ namespace Plugins\Import\Infrastructure\Sources;
  *    of type the operator opted into.
  *  - A `referenceValue` becomes its path string; the link is not re-created.
  */
-final readonly class FirestoreValueDecoder
+final readonly class FirestoreValueDecoder implements DocumentDecoder
 {
     public function __construct(private bool $bytesAsBase64 = false) {}
 

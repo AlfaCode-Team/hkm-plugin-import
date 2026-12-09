@@ -30,8 +30,8 @@ return new class implements MigrationInterface {
             $t->string('email', 320)->nullable();
             $t->string('display_name', 255)->nullable();
             $t->string('phone', 64)->nullable();
-            $t->boolean('email_verified')->default(0);
-            $t->boolean('disabled')->default(0);
+            $t->boolean('email_verified')->default(false);
+            $t->boolean('disabled')->default(false);
             $t->string('password_algorithm', 32)->nullable();
             $t->text('password_hash')->nullable();
             $t->text('password_salt')->nullable();

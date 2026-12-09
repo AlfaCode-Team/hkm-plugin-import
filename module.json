@@ -1,116 +1,117 @@
 {
-    "name": "import",
-    "version": "0.2.0",
-    "kernel": "^1.21.0",
-    "solves": "data.import",
-    "type": "module",
-    "requires": [],
-    "exposes": [
-        "Plugins\\Import\\API\\Contracts\\ImportContract"
-    ],
-    "routes": [],
-    "emits": [
-        "import.completed"
-    ],
-    "listens": [],
-    "files": [],
-    "lang": {
-        "path": "resources/lang",
-        "namespace": "import",
-        "global": false
+  "name": "import",
+  "version": "0.3.0",
+  "kernel": "^1.21.0",
+  "solves": "data.import",
+  "type": "module",
+  "requires": [],
+  "exposes": [
+    "Plugins\\Import\\API\\Contracts\\ImportContract",
+    "Plugins\\Import\\API\\Contracts\\FirestoreInspectionContract"
+  ],
+  "routes": [],
+  "emits": [
+    "import.completed"
+  ],
+  "listens": [],
+  "files": [],
+  "lang": {
+    "path": "resources/lang",
+    "namespace": "import",
+    "global": false
+  },
+  "commands": [
+    "Plugins\\Import\\Infrastructure\\Cli\\ImportRunCommand",
+    "Plugins\\Import\\Infrastructure\\Cli\\ImportStatusCommand"
+  ],
+  "documentation": "Data importers for Firebase/Firestore, Supabase, CSV and JSON into DocumentStorePort or DatabasePort. Built around four failure modes read out of Appwrite's own Firestore importer: subcollections are traversed per document, field-less documents are never skipped, pagination is strictly on nextPageToken, and no id is ever rewritten without a collision check. No schema is ever inferred from a sample - it is read from a catalogue, declared, or the values are carried untyped.  No routes: CLI (import:run, import:status) and a service method.",
+  "//no-routes": "An import reads a foreign system with credentials and writes into this one; over HTTP that is a remote copy-this-database-into-mine button. It is a service method gated by the data:import permission, plus two CLI commands.",
+  "//requires": "requires[] is empty. password.legacy is the CONSUMER of what this plugin carries, not something the import path calls: its verify() takes a LegacyCredential that lives in its Domain layer and is not in its exposes[], so importing it here is refused by the access rules (ground check enforces it). This plugin hands over plain PasswordMaterial whose fields are the named constructors' parameters one for one, and a test rebuilds real credentials from imported material and verifies a known password through the legacy plugin's own service. document.store and http.client are not declared either: each is needed by only some source/destination pairs (CSV into SQL needs neither), so they are resolved from the container when wanted and named in the error when absent.",
+  "//secrets": "IMPORT_FIRESTORE_CREDENTIALS, IMPORT_FIRESTORE_ACCESS_TOKEN and IMPORT_SUPABASE_PASSWORD are read from the environment only. No command takes a credential as an argument: an argument is visible in ps and lands in shell history. They are optional with no default, so enabling the plugin writes them commented out - an empty value would be read as the string '' and silently win over nothing.",
+  "config": [
+    {
+      "key": "IMPORT_BATCH_SIZE",
+      "type": "int",
+      "required": false,
+      "default": 100
     },
-    "commands": [
-        "Plugins\\Import\\Infrastructure\\Cli\\ImportRunCommand",
-        "Plugins\\Import\\Infrastructure\\Cli\\ImportStatusCommand"
-    ],
-    "documentation": "Data importers for Firebase/Firestore, Supabase, CSV and JSON into DocumentStorePort or DatabasePort. Built around four failure modes read out of Appwrite's own Firestore importer: subcollections are traversed per document, field-less documents are never skipped, pagination is strictly on nextPageToken, and no id is ever rewritten without a collision check. No schema is ever inferred from a sample - it is read from a catalogue, declared, or the values are carried untyped.  No routes: CLI (import:run, import:status) and a service method.",
-    "//no-routes": "An import reads a foreign system with credentials and writes into this one; over HTTP that is a remote copy-this-database-into-mine button. It is a service method gated by the data:import permission, plus two CLI commands.",
-    "//requires": "requires[] is empty. password.legacy is the CONSUMER of what this plugin carries, not something the import path calls: its verify() takes a LegacyCredential that lives in its Domain layer and is not in its exposes[], so importing it here is refused by the access rules (ground check enforces it). This plugin hands over plain PasswordMaterial whose fields are the named constructors' parameters one for one, and a test rebuilds real credentials from imported material and verifies a known password through the legacy plugin's own service. document.store and http.client are not declared either: each is needed by only some source/destination pairs (CSV into SQL needs neither), so they are resolved from the container when wanted and named in the error when absent.",
-    "//secrets": "IMPORT_FIRESTORE_CREDENTIALS, IMPORT_FIRESTORE_ACCESS_TOKEN and IMPORT_SUPABASE_PASSWORD are read from the environment only. No command takes a credential as an argument: an argument is visible in ps and lands in shell history. They are optional with no default, so enabling the plugin writes them commented out - an empty value would be read as the string '' and silently win over nothing.",
-    "config": [
-        {
-            "key": "IMPORT_BATCH_SIZE",
-            "type": "int",
-            "required": false,
-            "default": 100
-        },
-        {
-            "key": "IMPORT_MAX_PAGES",
-            "type": "int",
-            "required": false,
-            "default": 1000000
-        },
-        {
-            "key": "IMPORT_LEDGER_MAX",
-            "type": "int",
-            "required": false,
-            "default": 5000000
-        },
-        {
-            "key": "IMPORT_JSON_MAX_BYTES",
-            "type": "int",
-            "required": false,
-            "default": 268435456
-        },
-        {
-            "key": "IMPORT_TIMEOUT",
-            "type": "int",
-            "required": false,
-            "default": 30
-        },
-        {
-            "key": "IMPORT_FIREBASE_AUTH_BASE_URL",
-            "type": "string",
-            "required": false,
-            "default": "https://identitytoolkit.googleapis.com"
-        },
-        {
-            "key": "IMPORT_FIRESTORE_PROJECT_ID",
-            "type": "string",
-            "required": false
-        },
-        {
-            "key": "IMPORT_FIRESTORE_DATABASE",
-            "type": "string",
-            "required": false,
-            "default": "(default)"
-        },
-        {
-            "key": "IMPORT_FIRESTORE_CREDENTIALS",
-            "type": "string",
-            "required": false
-        },
-        {
-            "key": "IMPORT_FIRESTORE_ACCESS_TOKEN",
-            "type": "string",
-            "required": false
-        },
-        {
-            "key": "IMPORT_FIRESTORE_EMULATOR_HOST",
-            "type": "string",
-            "required": false
-        },
-        {
-            "key": "IMPORT_SUPABASE_DSN",
-            "type": "string",
-            "required": false
-        },
-        {
-            "key": "IMPORT_SUPABASE_USER",
-            "type": "string",
-            "required": false
-        },
-        {
-            "key": "IMPORT_SUPABASE_PASSWORD",
-            "type": "string",
-            "required": false
-        },
-        {
-            "key": "IMPORT_SUPABASE_SCHEMA",
-            "type": "string",
-            "required": false,
-            "default": "public"
-        }
-    ],
-    "//lang": "Operator-facing copy lives in resources/lang/{en,fr}/cli.php and is read through trans_or() with the English catalogue as the fallback, so a project can override one line and a missing i18n plugin never prints a raw key. Exception messages are developer-facing diagnostics and stay in English."
+    {
+      "key": "IMPORT_MAX_PAGES",
+      "type": "int",
+      "required": false,
+      "default": 1000000
+    },
+    {
+      "key": "IMPORT_LEDGER_MAX",
+      "type": "int",
+      "required": false,
+      "default": 5000000
+    },
+    {
+      "key": "IMPORT_JSON_MAX_BYTES",
+      "type": "int",
+      "required": false,
+      "default": 268435456
+    },
+    {
+      "key": "IMPORT_TIMEOUT",
+      "type": "int",
+      "required": false,
+      "default": 30
+    },
+    {
+      "key": "IMPORT_FIREBASE_AUTH_BASE_URL",
+      "type": "string",
+      "required": false,
+      "default": "https://identitytoolkit.googleapis.com"
+    },
+    {
+      "key": "IMPORT_FIRESTORE_PROJECT_ID",
+      "type": "string",
+      "required": false
+    },
+    {
+      "key": "IMPORT_FIRESTORE_DATABASE",
+      "type": "string",
+      "required": false,
+      "default": "(default)"
+    },
+    {
+      "key": "IMPORT_FIRESTORE_CREDENTIALS",
+      "type": "string",
+      "required": false
+    },
+    {
+      "key": "IMPORT_FIRESTORE_ACCESS_TOKEN",
+      "type": "string",
+      "required": false
+    },
+    {
+      "key": "IMPORT_FIRESTORE_EMULATOR_HOST",
+      "type": "string",
+      "required": false
+    },
+    {
+      "key": "IMPORT_SUPABASE_DSN",
+      "type": "string",
+      "required": false
+    },
+    {
+      "key": "IMPORT_SUPABASE_USER",
+      "type": "string",
+      "required": false
+    },
+    {
+      "key": "IMPORT_SUPABASE_PASSWORD",
+      "type": "string",
+      "required": false
+    },
+    {
+      "key": "IMPORT_SUPABASE_SCHEMA",
+      "type": "string",
+      "required": false,
+      "default": "public"
+    }
+  ],
+  "//lang": "Operator-facing copy lives in resources/lang/{en,fr}/cli.php and is read through trans_or() with the English catalogue as the fallback, so a project can override one line and a missing i18n plugin never prints a raw key. Exception messages are developer-facing diagnostics and stay in English."
 }

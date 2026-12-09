@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Plugins\Import\Unit;
 
 use PHPUnit\Framework\TestCase;
+use Plugins\Import\API\Contracts\FirestoreInspectionContract;
 use Plugins\Import\API\Contracts\ImportContract;
 use Plugins\Import\Provider;
 
@@ -47,7 +48,7 @@ final class ManifestTest extends TestCase
         self::assertSame($this->module['solves'], $p->solves());
         self::assertSame($this->module['requires'], $p->requires());
         self::assertSame($this->module['exposes'], $p->exposes());
-        self::assertSame([ImportContract::class], $p->exposes());
+        self::assertSame([ImportContract::class, FirestoreInspectionContract::class], $p->exposes());
     }
 
     public function test_the_kernel_constraint_is_declared_and_there_are_no_routes(): void

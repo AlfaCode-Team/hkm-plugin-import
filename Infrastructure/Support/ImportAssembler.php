@@ -11,10 +11,7 @@ use Plugins\Import\Application\Ports\ImportSource;
 use Plugins\Import\Domain\TableSchema;
 use Plugins\Import\Infrastructure\Config\SchemaFile;
 use Plugins\Import\Infrastructure\Gateways\FirebaseAuthRestClient;
-use Plugins\Import\Infrastructure\Gateways\FirestoreRestClient;
 use Plugins\Import\Infrastructure\Gateways\PdoSupabaseReader;
-use Plugins\Import\Infrastructure\Gateways\ServiceAccountAccessToken;
-use Plugins\Import\Infrastructure\Gateways\StaticAccessToken;
 use Plugins\Import\Infrastructure\Persistence\DocumentStoreAccountDestination;
 use Plugins\Import\Infrastructure\Persistence\DocumentStoreDestination;
 use Plugins\Import\Infrastructure\Persistence\SqlAccountDestination;
@@ -55,14 +52,11 @@ final class ImportAssembler
 
         return match ($source) {
             'firestore' => new FirestoreSource(
-                reader:          new FirestoreRestClient(
-                    http:         $this->env->http(),
-                    token:        $this->token(),
-                    projectId:    $config->firestoreProject,
-                    database:     $config->firestoreDatabase,
-                    pageSize:     min(300, (int) ($o['page-size'] ?? $config->batchSize)),
-                    timeout:      $config->timeout,
-                    emulatorHost: $config->firestoreEmulator,
+                reader:          FirestoreFactory::reader(
+                    $config,
+                    $this->env->http(),
+                    $this->env->clock(),
+                    (int) ($o['page-size'] ?? $config->batchSize),
                 ),
                 decoder:         new FirestoreValueDecoder(($o['bytes'] ?? 'refuse') === 'base64'),
                 onlyCollections: self::csvList($o['collections'] ?? ''),
@@ -151,25 +145,9 @@ final class ImportAssembler
 
     private function token(): \Plugins\Import\Application\Ports\AccessTokenProvider
     {
-        $c = $this->env->config;
-
-        if ($c->firestoreEmulator !== '') {
-            // The emulator accepts the fixed bearer `owner` and verifies nothing.
-            return new StaticAccessToken('owner');
-        }
-
-        if ($c->firestoreAccessToken !== '') {
-            return new StaticAccessToken($c->firestoreAccessToken);
-        }
-
-        if ($c->firestoreCredentials !== '') {
-            return ServiceAccountAccessToken::from($c->firestoreCredentials, $this->env->http(), $this->env->clock());
-        }
-
-        throw new \RuntimeException(
-            'No Google credential is configured. Set IMPORT_FIRESTORE_CREDENTIALS (service-account JSON or a path to it), '
-            . 'or IMPORT_FIRESTORE_ACCESS_TOKEN (e.g. from `gcloud auth print-access-token`), or IMPORT_FIRESTORE_EMULATOR_HOST.',
-        );
+        // Delegated: the read-only inspection surface needs exactly this
+        // decision, and a credential decided in two places drifts.
+        return FirestoreFactory::token($this->env->config, $this->env->http(), $this->env->clock());
     }
 
     private function supabase(): PdoSupabaseReader
